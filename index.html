@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La Velada - Salvando el Directo</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Share Tech Mono & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                        cyber: ['"Share Tech Mono"', 'sans-serif'],
+                    },
+                    colors: {
+                        cyber: {
+                            black: '#05070a',
+                            dark: '#0a0f18',
+                            gray: '#121b2d',
+                            green: '#00ff66',
+                            purple: '#bd00ff',
+                            blue: '#00e5ff',
+                            red: '#ff0055',
+                            yellow: '#ffcc00'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background-color: #05070a;
+            color: #e2e8f0;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(10, 25, 47, 0.6) 0%, rgba(5, 7, 10, 0.95) 80%),
+                linear-gradient(rgba(18, 27, 45, 0.3) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(18, 27, 45, 0.3) 1px, transparent 1px);
+            background-size: 100% 100%, 30px 30px, 30px 30px;
+        }
+
+        /* CRT Scanline Effect */
+        .crt::after {
+            content: " ";
+            display: block;
+            position: fixed;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            aspect-ratio: auto;
+            background-size: 100% 4px, 3px 100%;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.85;
+        }
+
+        /* Custom glowing effects */
+        .glow-green {
+            box-shadow: 0 0 15px rgba(0, 255, 102, 0.25);
+            text-shadow: 0 0 8px rgba(0, 255, 102, 0.5);
+        }
+        .glow-purple {
+            box-shadow: 0 0 15px rgba(189, 0, 255, 0.25);
+            text-shadow: 0 0 8px rgba(189, 0, 255, 0.5);
+        }
+        .glow-blue {
+            box-shadow: 0 0 15px rgba(0, 229, 255, 0.25);
+            text-shadow: 0 0 8px rgba(0, 229, 255, 0.5);
+        }
+        .glow-red {
+            box-shadow: 0 0 15px rgba(255, 0, 85, 0.3);
+            text-shadow: 0 0 8px rgba(255, 0, 85, 0.5);
+        }
+
+        /* Matrix digital rain simulation background */
+        #matrix-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.12;
+            pointer-events: none;
+        }
+
+        /* Micro animation loops */
+        @keyframes pulse-slow {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.75; }
+        }
+        .pulse-slow {
+            animation: pulse-slow 3s infinite;
+        }
+
+        @keyframes glitch {
+            0% { transform: translate(0) }
+            20% { transform: translate(-2px, 2px) }
+            40% { transform: translate(-2px, -2px) }
+            60% { transform: translate(2px, 2px) }
+            80% { transform: translate(2px, -2px) }
+            100% { transform: translate(0) }
+        }
+        .glitch-hover:hover {
+            animation: glitch 0.3s linear infinite;
+        }
+
+        /* Oscilloscope wave animation (Reto 2) */
+        @keyframes wave {
+            0% { transform: scaleY(1); }
+            50% { transform: scaleY(0.1); }
+            100% { transform: scaleY(1); }
+        }
+        .wave-bar {
+            animation: wave 0.8s ease-in-out infinite;
+        }
+        .wave-bar:nth-child(2n) { animation-delay: 0.15s; }
+        .wave-bar:nth-child(3n) { animation-delay: 0.3s; }
+        .wave-bar:nth-child(4n) { animation-delay: 0.45s; }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0a0f18;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #00ff66;
+        }
+    </style>
+</head>
+<body class="crt relative min-h-screen lg:h-screen lg:overflow-hidden flex flex-col justify-between">
+
+    <!-- Matrix rain overlay -->
+    <canvas id="matrix-canvas"></canvas>
+
+    <!-- App container -->
+    <div class="relative z-10 w-full max-w-7xl mx-auto px-4 py-3 flex-grow flex flex-col justify-between overflow-hidden">
+
+        <!-- HEADER BANNER -->
+        <header class="border-b border-cyber-gray bg-cyber-dark/80 backdrop-blur p-3 rounded-t-xl flex flex-wrap items-center justify-between gap-3 shrink-0">
+            <div class="flex items-center gap-3">
+                <div class="w-3 h-3 bg-cyber-red rounded-full animate-ping"></div>
+                <h1 class="font-cyber text-2xl tracking-wider text-cyber-blue flex items-center gap-2">
+                    <i class="fa-solid fa-shield-halved"></i> CONTROL CENTRAL: <span class="text-white">LA VELADA</span>
+                </h1>
+            </div>
+            
+            <div class="flex items-center gap-4 text-xs font-mono">
+                <div class="hidden sm:block border border-cyber-gray bg-cyber-black px-3 py-1 rounded">
+                    <span class="text-cyber-purple font-cyber">CANAL:</span> <span class="text-cyber-red font-bold">MUTEAR / CAÍDO</span>
+                </div>
+                <div class="border border-cyber-gray bg-cyber-black px-3 py-1 rounded">
+                    <span class="text-cyber-green font-cyber">INTENTO DE HACKEO:</span> <span class="font-bold text-cyber-green" id="hacker-tag">ANÓNIMO 3000</span>
+                </div>
+                <button onclick="toggleAudio()" class="p-1.5 bg-cyber-gray hover:bg-cyber-blue/20 text-cyber-blue border border-cyber-blue/30 rounded transition" title="Activar/Silenciar Efectos de Audio">
+                    <i id="audio-icon" class="fa-solid fa-volume-up w-5 text-center"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- MAIN TERMINAL AREA -->
+        <main class="flex-grow my-2 border-x border-b border-cyber-gray bg-cyber-dark/45 backdrop-blur-md rounded-b-xl p-3 md:p-4 relative flex flex-col justify-center min-h-0 overflow-y-auto lg:overflow-hidden">
+            
+            <!-- PROGRESS TRACKER -->
+            <div id="progress-container" class="hidden mb-3 shrink-0">
+                <div class="flex items-center justify-between text-xs mb-1.5 text-cyber-blue font-mono">
+                    <span class="flex items-center gap-1"><i class="fa-solid fa-spinner animate-spin"></i> RECUPERANDO SEÑAL DEL DIRECTO</span>
+                    <span id="progress-percentage" class="font-bold text-cyber-green">0%</span>
+                </div>
+                <div class="w-full h-2 bg-cyber-gray rounded-full overflow-hidden p-[1px] border border-cyber-gray">
+                    <div id="progress-bar-fill" class="h-full bg-gradient-to-r from-cyber-blue via-cyber-purple to-cyber-green rounded-full transition-all duration-500 w-0"></div>
+                </div>
+            </div>
+
+            <!-- SCREEN 1: INTRODUCTION -->
+            <section id="screen-intro" class="space-y-4 max-w-4xl mx-auto py-2 flex flex-col justify-center h-full">
+                <div class="border border-cyber-red bg-cyber-red/10 p-4 rounded-lg flex gap-4 items-center glow-red animate-pulse">
+                    <i class="fa-solid fa-circle-exclamation text-cyber-red text-4xl shrink-0"></i>
+                    <div>
+                        <h3 class="font-cyber text-cyber-red text-xl tracking-wider uppercase font-bold">¡ALERTA EN EL SISTEMA DE TRANSMISIÓN!</h3>
+                        <p class="text-sm text-gray-300 mt-1 leading-relaxed">
+                            Un bromista de internet llamado <span class="text-cyber-red font-bold font-mono">"Anónimo 3000"</span> ha tomado el control del directo de <strong class="text-white font-bold">"La Velada"</strong>. Ha congelado el chat, distorsionado los micrófonos de los presentadores y arruinado la imagen de la pantalla. ¡Nadie puede ver el show!
+                        </p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-cyber-gray/40 border border-cyber-gray p-4 rounded-lg flex flex-col justify-between">
+                        <h4 class="text-cyber-blue font-cyber text-base tracking-wide uppercase border-b border-cyber-gray pb-1.5 mb-2 flex items-center gap-2">
+                            <i class="fa-solid fa-gamepad"></i> TU MISIÓN
+                        </h4>
+                        <p class="text-xs leading-relaxed text-gray-300">
+                            Eres el encargado de soporte técnico del evento. Debes resolver <strong class="text-cyber-green">4 acertijos algebraicos sencillos</strong> para recuperar cada parte de la transmisión. Cada reto resuelto te dará un pedazo de la contraseña secreta.
+                        </p>
+                    </div>
+
+                    <div class="bg-cyber-gray/40 border border-cyber-gray p-4 rounded-lg flex flex-col justify-between">
+                        <h4 class="text-cyber-yellow font-cyber text-base tracking-wide uppercase border-b border-cyber-gray pb-1.5 mb-2 flex items-center gap-2">
+                            <i class="fa-solid fa-key"></i> EL REINICIO FINAL
+                        </h4>
+                        <p class="text-xs leading-relaxed text-gray-300">
+                            Al final, deberás juntar y ordenar todos los pedazos de frase en el panel central para armar la frase correcta, quitarle el control a Anónimo 3000 y encender el directo para todo el mundo.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="text-center pt-3">
+                    <button onclick="startMission()" class="glitch-hover px-8 py-3.5 bg-gradient-to-r from-cyber-blue to-cyber-purple hover:from-cyber-green hover:to-cyber-blue text-cyber-black hover:text-black font-cyber font-bold text-xl tracking-widest uppercase rounded-lg shadow-lg border border-transparent transition-all duration-300">
+                        <i class="fa-solid fa-play mr-2"></i> EMPEZAR A REPARAR
+                    </button>
+                </div>
+            </section>
+
+            <!-- SCREEN 2: GAME TERMINAL HUB -->
+            <section id="screen-hub" class="hidden lg:grid grid-cols-1 lg:grid-cols-3 gap-4 h-full min-h-0 flex-grow">
+                <!-- Challenge Console (Left/Center - 2 cols) -->
+                <div class="lg:col-span-2 flex flex-col justify-between h-full min-h-0">
+                    <!-- Dynamic Challenge Container -->
+                    <div id="active-challenge-card" class="border border-cyber-blue/40 bg-cyber-gray/20 rounded-xl p-4 glow-blue relative flex flex-col justify-between h-full min-h-0 overflow-hidden">
+                        <!-- Top status line -->
+                        <div class="flex justify-between items-center border-b border-cyber-gray pb-2 mb-2 shrink-0">
+                            <span class="text-xs text-cyber-blue flex items-center gap-1">
+                                <i class="fa-solid fa-tv"></i> PANTALLA DE REPARACIÓN: <span id="challenge-header-title" class="font-bold text-white uppercase">RETO</span>
+                            </span>
+                            <span class="text-[10px] text-cyber-yellow font-bold bg-cyber-yellow/10 border border-cyber-yellow/20 px-2 py-0.5 rounded animate-pulse" id="challenge-status">
+                                REQUERIDO
+                            </span>
+                        </div>
+
+                        <!-- Main content body inside card (scrollable only if needed, but designed to fit) -->
+                        <div id="challenge-workspace" class="flex-grow overflow-y-auto pr-1 flex flex-col justify-center min-h-0 text-sm">
+                            <!-- Challenge content is injected dynamically here -->
+                        </div>
+
+                        <!-- Feedback area (Success/Error logs) -->
+                        <div id="terminal-feedback" class="mt-2 p-2 rounded text-xs font-mono border hidden shrink-0"></div>
+
+                        <!-- Input/Action Controls -->
+                        <div class="mt-3 pt-3 border-t border-cyber-gray space-y-3 shrink-0">
+                            <!-- Virtual Keyboard Helper -->
+                            <div id="math-keyboard" class="hidden flex flex-wrap gap-1 p-1.5 bg-cyber-black rounded border border-cyber-gray">
+                                <span class="text-[9px] text-cyber-blue w-full">ESCRIBIR RÁPIDO:</span>
+                                <!-- Buttons will be injected dynamically -->
+                            </div>
+
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <div class="relative flex-grow">
+                                    <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-cyber-blue text-xs">
+                                        <i class="fa-solid fa-terminal"></i>
+                                    </div>
+                                    <input type="text" id="answer-input" autocomplete="off" class="w-full bg-cyber-black border border-cyber-gray rounded px-2.5 py-2 pl-7 text-sm text-white focus:outline-none focus:border-cyber-blue focus:ring-1 focus:ring-cyber-blue font-mono placeholder-cyber-gray/60" placeholder="Escribe tu respuesta aquí...">
+                                </div>
+                                <div class="flex gap-2">
+                                    <button onclick="requestHint()" class="px-3 py-2 bg-cyber-gray/50 hover:bg-cyber-yellow/20 text-cyber-yellow border border-cyber-yellow/30 hover:border-cyber-yellow/60 rounded text-xs font-cyber tracking-wider transition flex items-center gap-1" title="Pedir Pista">
+                                        <i class="fa-solid fa-lightbulb"></i> VER PISTA
+                                    </button>
+                                    <button onclick="submitAnswer()" class="px-5 py-2 bg-cyber-blue text-cyber-black font-cyber font-bold text-xs tracking-widest rounded hover:bg-cyber-green transition flex items-center gap-1">
+                                        <i class="fa-solid fa-circle-check"></i> ENVIAR
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mission Sidebar (Right - 1 col) -->
+                <div class="flex flex-col justify-between h-full min-h-0 gap-3">
+                    <!-- Progress & Badges (Combined for space saving) -->
+                    <div class="border border-cyber-gray bg-cyber-black/40 p-3 rounded-xl shrink-0">
+                        <h4 class="font-cyber text-white text-xs tracking-widest border-b border-cyber-gray pb-1.5 mb-2 uppercase flex items-center gap-1.5">
+                            <i class="fa-solid fa-chart-bar text-cyber-blue"></i> ESTADO DE LA RED
+                        </h4>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div id="badge-1" class="border border-cyber-gray bg-cyber-black/80 p-2 rounded text-center text-[10px] transition duration-300 opacity-40">
+                                <i class="fa-brands fa-twitch mr-1"></i> Chat Twitch
+                            </div>
+                            <div id="badge-2" class="border border-cyber-gray bg-cyber-black/80 p-2 rounded text-center text-[10px] transition duration-300 opacity-40">
+                                <i class="fa-solid fa-microphone mr-1"></i> Audio Presentador
+                            </div>
+                            <div id="badge-3" class="border border-cyber-gray bg-cyber-black/80 p-2 rounded text-center text-[10px] transition duration-300 opacity-40">
+                                <i class="fa-solid fa-tv mr-1"></i> Señal Video
+                            </div>
+                            <div id="badge-4" class="border border-cyber-gray bg-cyber-black/80 p-2 rounded text-center text-[10px] transition duration-300 opacity-40">
+                                <i class="fa-solid fa-shield mr-1"></i> Escudo Señal
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Server Map Module -->
+                    <div class="border border-cyber-gray bg-cyber-black/40 p-3 rounded-xl flex-grow flex flex-col justify-between min-h-0">
+                        <h4 class="font-cyber text-white text-xs tracking-widest border-b border-cyber-gray pb-1.5 mb-1.5 uppercase flex items-center gap-1.5 shrink-0">
+                            <i class="fa-solid fa-network-wired text-cyber-purple"></i> MAPA DE DAÑOS
+                        </h4>
+                        <div class="space-y-1.5 overflow-y-auto flex-grow pr-1">
+                            <!-- Challenge Selector Buttons -->
+                            <button id="nav-btn-1" onclick="loadChallenge(1)" class="w-full flex items-center justify-between p-2 rounded border text-left transition text-[11px] font-mono border-cyber-gray hover:bg-cyber-gray/30">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="w-4 h-4 rounded-full bg-cyber-gray/60 flex items-center justify-center text-[9px] text-white">1</span>
+                                    <span>Chat Congelado</span>
+                                </div>
+                                <span class="text-[9px] py-0.5 px-1.5 rounded bg-cyber-red/20 text-cyber-red font-sans" id="nav-status-1">MUTADO</span>
+                            </button>
+
+                            <button id="nav-btn-2" onclick="loadChallenge(2)" class="w-full flex items-center justify-between p-2 rounded border text-left transition text-[11px] font-mono border-cyber-gray opacity-50 cursor-not-allowed" disabled>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="w-4 h-4 rounded-full bg-cyber-gray/60 flex items-center justify-center text-[9px] text-white">2</span>
+                                    <span>Audio Ardilla</span>
+                                </div>
+                                <span class="text-[9px] py-0.5 px-1.5 rounded bg-cyber-gray text-gray-500 font-sans" id="nav-status-2">BLOQUEADO</span>
+                            </button>
+
+                            <button id="nav-btn-3" onclick="loadChallenge(3)" class="w-full flex items-center justify-between p-2 rounded border text-left transition text-[11px] font-mono border-cyber-gray opacity-50 cursor-not-allowed" disabled>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="w-4 h-4 rounded-full bg-cyber-gray/60 flex items-center justify-center text-[9px] text-white">3</span>
+                                    <span>Pantalla Pixelada</span>
+                                </div>
+                                <span class="text-[9px] py-0.5 px-1.5 rounded bg-cyber-gray text-gray-500 font-sans" id="nav-status-3">BLOQUEADO</span>
+                            </button>
+
+                            <button id="nav-btn-4" onclick="loadChallenge(4)" class="w-full flex items-center justify-between p-2 rounded border text-left transition text-[11px] font-mono border-cyber-gray opacity-50 cursor-not-allowed" disabled>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="w-4 h-4 rounded-full bg-cyber-gray/60 flex items-center justify-center text-[9px] text-white">4</span>
+                                    <span>Escudo de Señal</span>
+                                </div>
+                                <span class="text-[9px] py-0.5 px-1.5 rounded bg-cyber-gray text-gray-500 font-sans" id="nav-status-4">BLOQUEADO</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Decrypted Fragments Drawer -->
+                    <div class="border border-cyber-gray bg-cyber-black/40 p-3 rounded-xl shrink-0">
+                        <h4 class="font-cyber text-white text-xs tracking-widest border-b border-cyber-gray pb-1.5 mb-2 uppercase flex items-center gap-1.5">
+                            <i class="fa-solid fa-puzzle-piece text-cyber-yellow"></i> CLAVES ENCONTRADAS
+                        </h4>
+                        <div class="space-y-1 text-[11px] font-mono" id="fragments-status-list">
+                            <div class="flex items-center justify-between p-1.5 bg-cyber-gray/10 rounded border border-cyber-gray/20 opacity-65">
+                                <span>Clave 1:</span>
+                                <span class="text-cyber-red" id="frag-val-1">Bloqueado...</span>
+                            </div>
+                            <div class="flex items-center justify-between p-1.5 bg-cyber-gray/10 rounded border border-cyber-gray/20 opacity-65">
+                                <span>Clave 2:</span>
+                                <span class="text-cyber-red" id="frag-val-2">Bloqueado...</span>
+                            </div>
+                            <div class="flex items-center justify-between p-1.5 bg-cyber-gray/10 rounded border border-cyber-gray/20 opacity-65">
+                                <span>Clave 3:</span>
+                                <span class="text-cyber-red" id="frag-val-3">Bloqueado...</span>
+                            </div>
+                            <div class="flex items-center justify-between p-1.5 bg-cyber-gray/10 rounded border border-cyber-gray/20 opacity-65">
+                                <span>Clave 4:</span>
+                                <span class="text-cyber-red" id="frag-val-4">Bloqueado...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SCREEN 3: FINAL DECRYPTION STEP -->
+            <section id="screen-final-encryption" class="hidden max-w-4xl mx-auto space-y-3 py-2 w-full h-full flex flex-col justify-center overflow-y-auto lg:overflow-hidden">
+                <div class="text-center space-y-1 shrink-0">
+                    <div class="w-10 h-10 bg-cyber-yellow/20 border border-cyber-yellow rounded-full flex items-center justify-center mx-auto animate-bounce glow-yellow">
+                        <i class="fa-solid fa-key text-cyber-yellow text-xl"></i>
+                    </div>
+                    <h2 class="font-cyber text-cyber-yellow text-2xl tracking-widest uppercase font-bold">REINICIO GENERAL DE SEÑAL</h2>
+                    <p class="text-xs text-gray-400">¡Muy bien! Conseguiste los 4 pedazos de la frase. Ahora debes ordenarlos para prender el directo.</p>
+                </div>
+
+                <!-- Interactive ordering puzzle -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 flex-grow min-h-0 overflow-y-auto pr-1">
+                    <div class="border border-cyber-gray bg-cyber-black/80 p-3 rounded-xl flex flex-col justify-between space-y-3">
+                        <div>
+                            <p class="text-[10px] text-cyber-blue font-mono uppercase tracking-wide mb-2">
+                                <i class="fa-solid fa-mouse-pointer"></i> Paso 1: Haz clic en cada caja para ordenarlas en la secuencia correcta:
+                            </p>
+                            
+                            <!-- Unordered Pool -->
+                            <div class="space-y-1 bg-cyber-gray/15 p-2 rounded border border-cyber-gray/40">
+                                <span class="text-[9px] text-gray-500 font-mono">Tus palabras conseguidas:</span>
+                                <div id="words-pool" class="flex flex-wrap gap-2 pt-1 justify-center min-h-[40px]">
+                                    <!-- Words injected dynamically -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Ordered Sequence Target -->
+                        <div class="space-y-1 bg-cyber-blue/5 p-2 rounded border border-cyber-blue/20">
+                            <span class="text-[9px] text-cyber-blue font-mono">La secuencia ordenada quedará aquí (clic para quitar):</span>
+                            <div id="words-target" class="flex flex-wrap gap-2 pt-1 justify-center min-h-[40px] border border-dashed border-cyber-blue/30 rounded bg-cyber-black/50">
+                                <!-- Selected words appear here -->
+                            </div>
+                        </div>
+
+                        <!-- Final sentence string indicator -->
+                        <div class="bg-cyber-gray/30 p-2 rounded border border-cyber-gray text-center shrink-0">
+                            <span class="text-[9px] text-gray-500 block font-mono">FRASE CONSTRUIDA:</span>
+                            <div id="live-phrase-output" class="text-sm font-cyber text-cyber-green mt-1 h-6 tracking-wider">
+                                <i>Presiona las palabras de arriba...</i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Text validation and Submission -->
+                    <div class="border border-cyber-gray bg-cyber-black/80 p-3 rounded-xl flex flex-col justify-between space-y-3">
+                        <div class="space-y-2">
+                            <label for="final-phrase-input" class="text-[10px] text-cyber-blue block font-mono">Paso 2: Escribe la frase completa exactamente como la ordenaste para activar la transmisión:</label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-cyber-green text-sm">
+                                    <i class="fa-solid fa-lock-open"></i>
+                                </div>
+                                <input type="text" id="final-phrase-input" autocomplete="off" class="w-full bg-cyber-black border border-cyber-gray rounded px-3 py-2 pl-9 text-xs text-white focus:outline-none focus:border-cyber-green focus:ring-1 focus:ring-cyber-green font-mono placeholder-cyber-gray/40" placeholder="Ej: El Álgebra está presente...">
+                            </div>
+                            
+                            <p class="text-[9px] text-cyber-yellow leading-relaxed">
+                                <i class="fa-solid fa-info-circle"></i> Asegúrate de incluir la mayúscula inicial y los acentos correspondientes para que el sistema reconozca la contraseña.
+                            </p>
+                        </div>
+                        
+                        <div class="space-y-2 shrink-0">
+                            <div class="flex justify-between items-center gap-2">
+                                <button onclick="resetPhraseBuilder()" class="px-3 py-1.5 bg-cyber-gray/40 hover:bg-cyber-red/20 text-cyber-red border border-cyber-red/30 rounded text-[10px] transition flex items-center gap-1 font-mono">
+                                    <i class="fa-solid fa-rotate-left"></i> Limpiar Orden
+                                </button>
+                                <button onclick="submitFinalPhrase()" class="px-6 py-2 bg-cyber-green text-cyber-black font-cyber font-bold tracking-widest text-sm rounded hover:bg-cyber-blue hover:text-white transition-all duration-300 flex items-center gap-1.5 shadow-lg">
+                                    <i class="fa-solid fa-power-off"></i> INICIAR DIRECTO
+                                </button>
+                            </div>
+                            <div id="final-terminal-feedback" class="p-2 rounded text-xs font-mono border hidden"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SCREEN 4: SUCCESS STORY/VICTORY SCREEN -->
+            <section id="screen-victory" class="hidden max-w-2xl mx-auto space-y-4 py-2 text-center h-full flex flex-col justify-center overflow-y-auto">
+                <div class="space-y-2">
+                    <!-- Giant pulsing shield badge -->
+                    <div class="w-16 h-16 bg-cyber-green/20 border border-cyber-green rounded-full flex items-center justify-center mx-auto glow-green animate-pulse">
+                        <i class="fa-solid fa-circle-check text-cyber-green text-3xl"></i>
+                    </div>
+                    <h2 class="font-cyber text-2xl md:text-3xl text-cyber-green tracking-widest font-extrabold animate-pulse">
+                        ¡TRANSMISIÓN RESTABLECIDA CON ÉXITO!
+                    </h2>
+                    <p class="text-gray-300 max-w-xl mx-auto leading-relaxed text-xs">
+                        ¡Increíble trabajo de soporte! Conseguiste expulsar a <span class="text-cyber-red font-mono font-bold">Anónimo 3000</span> del directo. La señal de <strong class="text-white">"La Velada"</strong> ha vuelto en todo el mundo y la gente está celebrándolo en el chat.
+                    </p>
+                </div>
+
+                <!-- Stat board -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 bg-cyber-gray/30 border border-cyber-gray/60 rounded-xl max-w-xl mx-auto font-mono text-left text-xs">
+                    <div>
+                        <span class="text-[9px] text-cyber-blue block">SISTEMA:</span>
+                        <span class="font-bold text-cyber-green">ACTIVO</span>
+                    </div>
+                    <div>
+                        <span class="text-[9px] text-cyber-blue block">DIRECTO:</span>
+                        <span class="font-bold text-cyber-green">1080P HD</span>
+                    </div>
+                    <div>
+                        <span class="text-[9px] text-cyber-blue block">CONEXIÓN:</span>
+                        <span class="font-bold text-cyber-green">100% SEGURA</span>
+                    </div>
+                    <div>
+                        <span class="text-[9px] text-cyber-blue block">ERRORES:</span>
+                        <span class="font-bold text-cyber-green">0 DETECTADOS</span>
+                    </div>
+                </div>
+
+                <!-- Success Box highlighting mathematical learning -->
+                <div class="border border-cyber-purple/50 bg-cyber-purple/10 p-3 rounded-xl max-w-xl mx-auto glow-purple text-left space-y-1.5 text-xs">
+                    <h4 class="font-cyber text-cyber-purple text-sm uppercase tracking-wider font-bold flex items-center gap-1.5">
+                        <i class="fa-solid fa-graduation-cap"></i> BITÁCORA DE RESOLUCIÓN
+                    </h4>
+                    <p class="text-gray-300">
+                        Salvaste el evento aplicando con éxito estos conceptos matemáticos básicos:
+                    </p>
+                    <ul class="space-y-0.5 font-mono text-cyber-blue pl-4 list-disc text-[11px]">
+                        <li>Trinomio de la forma: x² - 7x + 10</li>
+                        <li>Ecuación de primer grado: 3(x - 4) = 2x + 5</li>
+                        <li>Producto notable: (2a + 3b)²</li>
+                        <li>Inecuación lineal: 2x - 5 > 7</li>
+                    </ul>
+                </div>
+
+                <!-- Restart Button -->
+                <div class="pt-2">
+                    <button onclick="restartGame()" class="glitch-hover px-5 py-2.5 bg-cyber-gray hover:bg-cyber-blue text-white hover:text-cyber-black font-cyber font-bold tracking-widest text-xs uppercase rounded border border-cyber-gray transition-all">
+                        <i class="fa-solid fa-rotate-left mr-1.5"></i> Volver a Empezar
+                    </button>
+                </div>
+            </section>
+        </main>
+
+        <!-- FOOTER LOGS -->
+        <footer class="border border-cyber-gray bg-cyber-dark p-2 rounded-xl flex flex-wrap justify-between items-center text-[9px] font-mono text-gray-500 gap-1 shrink-0">
+            <div class="flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 bg-cyber-green rounded-full animate-pulse"></span>
+                <span>CONSOLA SOPORTE ACTIVA</span>
+            </div>
+            <div>
+                <span>SOPORTE TÉCNICO INTERACTIVO // ÁLGEBRA FÁCIL</span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- HINT ALERT DIALOG MODAL -->
+    <div id="hint-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-cyber-black/85 backdrop-blur-sm animate-fade-in">
+        <div class="border-2 border-cyber-yellow bg-cyber-dark max-w-md w-full rounded-xl p-4 glow-yellow space-y-3">
+            <div class="flex items-center gap-3 text-cyber-yellow border-b border-cyber-gray pb-2">
+                <i class="fa-solid fa-lightbulb text-2xl animate-pulse"></i>
+                <div>
+                    <h4 class="font-cyber text-base uppercase tracking-wider font-bold">PISTA DE LA DOCENTE</h4>
+                    <span class="text-[9px] font-mono text-gray-500">AYUDA DE CIBERSEGURIDAD</span>
+                </div>
+            </div>
+            <p id="hint-modal-text" class="text-xs leading-relaxed text-gray-300 font-mono">
+                Pista va aquí...
+            </p>
+            <div class="text-right pt-1 border-t border-cyber-gray">
+                <button onclick="closeHint()" class="px-4 py-1.5 bg-cyber-yellow hover:bg-cyber-black text-cyber-black hover:text-cyber-yellow font-cyber font-bold tracking-widest text-[10px] uppercase rounded border border-cyber-yellow transition">
+                    VOLVER AL RETO
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPT LOGIC -->
+    <script>
+        /* WEB AUDIO API SYNTH SYSTEM */
+        let audioContext;
+        let isMuted = false;
+
+        function initAudio() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function toggleAudio() {
+            initAudio();
+            isMuted = !isMuted;
+            const icon = document.getElementById('audio-icon');
+            if (isMuted) {
+                icon.className = "fa-solid fa-volume-mute w-5 text-center text-cyber-red";
+            } else {
+                icon.className = "fa-solid fa-volume-up w-5 text-center text-cyber-blue";
+                // play test sound to activate
+                playTone(440, 0.05, 'sine', 0.1);
+            }
+        }
+
+        function playTone(freq, duration, type = 'sine', volume = 0.2) {
+            if (isMuted) return;
+            initAudio();
+            try {
+                const osc = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioContext.currentTime);
+                
+                gainNode.gain.setValueAtTime(volume, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + duration);
+                
+                osc.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                osc.start();
+                osc.stop(audioContext.currentTime + duration);
+            } catch (e) {
+                // Audio context issues handled gracefully
+            }
+        }
+
+        function playSuccessSound() {
+            playTone(523.25, 0.15, 'triangle'); // C5
+            setTimeout(() => playTone(659.25, 0.15, 'triangle'), 100); // E5
+            setTimeout(() => playTone(783.99, 0.3, 'triangle'), 200); // G5
+        }
+
+        function playErrorSound() {
+            playTone(180, 0.25, 'sawtooth', 0.3);
+            setTimeout(() => playTone(120, 0.35, 'sawtooth', 0.3), 150);
+        }
+
+        function playKeydownSound() {
+            playTone(800, 0.03, 'sine', 0.05);
+        }
+
+        function playVictoryTheme() {
+            let notes = [523.25, 587.33, 659.25, 783.99, 659.25, 783.99, 880.00, 1046.50];
+            notes.forEach((freq, idx) => {
+                setTimeout(() => playTone(freq, 0.25, 'sine', 0.15), idx * 150);
+            });
+        }
+
+
+        /* GAME SETUP STATE */
+        const challenges = {
+            1: {
+                id: 1,
+                title: "CHAT DE TWITCH",
+                status_element_id: "nav-status-1",
+                icon: "fa-brands fa-twitch",
+                color_class: "cyber-purple",
+                fragment: "los momentos.",
+                hint: "Pista de la Docente: Busca dos números enteros. Al multiplicarlos debe dar el último término (positivo) y al sumarlos debe dar el coeficiente del término del medio (negativo). Escríbelo como la multiplicación de dos factores entre paréntesis.",
+                correct_answers: [
+                    "(x-5)(x-2)",
+                    "(x-2)(x-5)",
+                    "(x-5)*(x-2)",
+                    "(x-2)*(x-5)"
+                ],
+                setup: function() {
+                    return `
+                        <div class="space-y-3 flex-grow flex flex-col justify-center">
+                            <div class="flex items-center gap-2 border-b border-cyber-gray pb-1">
+                                <i class="fa-brands fa-twitch text-cyber-purple text-xl"></i>
+                                <span class="font-cyber tracking-wider text-white text-sm">DESBLOQUEO DEL CHAT EN VIVO</span>
+                            </div>
+                            <p class="text-xs leading-relaxed text-gray-300">
+                                ¡El chat en vivo del directo se ha congelado por completo! Anónimo 3000 ha bloqueado a todos los espectadores y nadie puede comentar su emoción. Resuelve este ejercicio de factorización para liberar el chat y dejar que la gente comente con normalidad:
+                            </p>
+                            
+                            <div class="bg-cyber-black py-3 px-4 rounded-lg border border-cyber-purple text-center font-mono glow-purple max-w-sm mx-auto w-full shrink-0">
+                                <span class="text-gray-500 block text-[10px] tracking-wider">FACTORIZA EL TRINOMIO</span>
+                                <span class="text-2xl text-cyber-purple font-bold tracking-widest">x² - 7x + 10</span>
+                            </div>
+
+                            <p class="text-[10px] text-cyber-blue font-mono text-center">
+                                <i class="fa-solid fa-keyboard"></i> Consejo: Escribe los dos paréntesis juntos sin dejar espacios vacíos.
+                            </p>
+                        </div>
+                    `;
+                },
+                keyboard_keys: ['(', ')', 'x', '-', '5', '2', '+', '10']
+            },
+            2: {
+                id: 2,
+                title: "MICRÓFONO DEL MAESTRO",
+                status_element_id: "nav-status-2",
+                icon: "fa-solid fa-microphone",
+                color_class: "cyber-blue",
+                fragment: "El Álgebra",
+                hint: "Pista de la Docente: Usa la propiedad distributiva para multiplicar el término exterior por cada elemento dentro del paréntesis. Luego, agrupa los términos con la variable en un miembro de la igualdad y los números independientes en el otro para despejar.",
+                correct_answers: [
+                    "x=17",
+                    "17"
+                ],
+                setup: function() {
+                    return `
+                        <div class="space-y-3 flex-grow flex flex-col justify-center">
+                            <div class="flex items-center gap-2 border-b border-cyber-gray pb-1">
+                                <i class="fa-solid fa-microphone text-cyber-blue text-xl"></i>
+                                <span class="font-cyber tracking-wider text-white text-sm">CALIBRACIÓN DE SEÑAL DE VOZ</span>
+                            </div>
+                            <p class="text-xs leading-relaxed text-gray-300">
+                                El micrófono principal del presentador está fallando y su voz suena gracídisima, ¡parece una ardilla chillona! Necesitamos calibrar la señal de audio resolviendo esta ecuación para que todos puedan escuchar la inauguración con voz normal:
+                            </p>
+                            
+                            <div class="bg-cyber-black py-3 px-4 rounded-lg border border-cyber-blue text-center font-mono glow-blue max-w-sm mx-auto w-full flex flex-col items-center justify-center space-y-2 shrink-0">
+                                <span class="text-gray-500 block text-[10px] tracking-wider">RESUELVE LA ECUACIÓN</span>
+                                <span class="text-2xl text-cyber-blue font-bold tracking-widest">3(x - 4) = 2x + 5</span>
+                                
+                                <!-- Decorative audio visualizer -->
+                                <div class="flex items-center gap-1 h-5">
+                                    <div class="w-1 bg-cyber-blue rounded-full h-5 wave-bar"></div>
+                                    <div class="w-1 bg-cyber-blue rounded-full h-3 wave-bar"></div>
+                                    <div class="w-1 bg-cyber-blue rounded-full h-4 wave-bar"></div>
+                                    <div class="w-1 bg-cyber-blue rounded-full h-2 wave-bar"></div>
+                                    <div class="w-1 bg-cyber-blue rounded-full h-5 wave-bar"></div>
+                                    <div class="w-1 bg-cyber-blue rounded-full h-3 wave-bar"></div>
+                                </div>
+                            </div>
+
+                            <p class="text-[10px] text-cyber-blue font-mono text-center">
+                                <i class="fa-solid fa-keyboard"></i> Consejo: Puedes escribir solo el número resultante o completo con su variable.
+                            </p>
+                        </div>
+                    `;
+                },
+                keyboard_keys: ['x', '=', '1', '7', '3', '4', '2', '5', '+', '-']
+            },
+            3: {
+                id: 3,
+                title: "PANTALLA DE VIDEO",
+                status_element_id: "nav-status-3",
+                icon: "fa-solid fa-database",
+                color_class: "cyber-yellow",
+                fragment: "está presente",
+                hint: "Pista de la Docente: Aplica la regla de un binomio sumado al cuadrado: el cuadrado del primer término, más el doble producto del primero por el segundo, más el cuadrado del segundo término. Usa la tecla de exponente para denotar las potencias de las letras.",
+                correct_answers: [
+                    "4a^2+12ab+9b^2",
+                    "4a2+12ab+9b2",
+                    "4a^2+9b^2+12ab",
+                    "4a2+9b2+12ab"
+                ],
+                setup: function() {
+                    return `
+                        <div class="space-y-3 flex-grow flex flex-col justify-center">
+                            <div class="flex items-center gap-2 border-b border-cyber-gray pb-1">
+                                <i class="fa-solid fa-database text-cyber-yellow text-xl"></i>
+                                <span class="font-cyber tracking-wider text-white text-sm">DESPIXELADO DE PANTALLA principal</span>
+                            </div>
+                            <p class="text-xs leading-relaxed text-gray-300">
+                                La imagen de la transmisión se ve pixelada, borrosa y llena de cuadraditos. ¡No se distingue nada en pantalla! Para arreglar la calidad del directo y ponerlo en Alta Definición (HD), expande este producto notable:
+                            </p>
+                            
+                            <div class="bg-cyber-black py-3 px-4 rounded-lg border border-cyber-yellow text-center font-mono glow-yellow max-w-sm mx-auto w-full shrink-0">
+                                <span class="text-gray-500 block text-[10px] tracking-wider">RESUELVE EL BINOMIO AL CUADRADO</span>
+                                <span class="text-2xl text-cyber-yellow font-bold tracking-widest">(2a + 3b)²</span>
+                            </div>
+
+                            <p class="text-[10px] text-cyber-blue font-mono text-center">
+                                <i class="fa-solid fa-keyboard"></i> Consejo: Usa el exponente ^2 para escribir potencias (ej: 4a^2) o colócalos pegados si no encuentras la tecla (ej: 4a2). Escribe todo sin espacios.
+                            </p>
+                        </div>
+                    `;
+                },
+                keyboard_keys: ['4', 'a', '^2', '+', '1', '2', 'b', '9', '^']
+            },
+            4: {
+                id: 4,
+                title: "ESCUDO DE SEÑAL",
+                status_element_id: "nav-status-4",
+                icon: "fa-solid fa-shield",
+                color_class: "cyber-green",
+                fragment: "en todos",
+                hint: "Pista de la Docente: Despeja la variable de la misma forma que en una ecuación lineal: primero pasa el término independiente que resta al otro lado con la operación contraria (sumando), y luego divide todo por el coeficiente que acompaña a la variable.",
+                correct_answers: [
+                    "x>6",
+                    "6<x"
+                ],
+                setup: function() {
+                    return `
+                        <div class="space-y-3 flex-grow flex flex-col justify-center">
+                            <div class="flex items-center gap-2 border-b border-cyber-gray pb-1">
+                                <i class="fa-solid fa-shield text-cyber-green text-xl"></i>
+                                <span class="font-cyber tracking-wider text-white text-sm">INSTALACIÓN DE ESCUDO CONTRA ANÓNIMO</span>
+                            </div>
+                            <p class="text-xs leading-relaxed text-gray-300">
+                                ¡Anónimo 3000 está intentando volver a tumbar la señal del directo! Necesitamos activar un escudo protector definitivo en los servidores que bloquee sus ataques para siempre. Resuelve esta inecuación para levantar la defensa:
+                            </p>
+                            
+                            <div class="bg-cyber-black py-3 px-4 rounded-lg border border-cyber-green text-center font-mono glow-green max-w-sm mx-auto w-full shrink-0">
+                                <span class="text-gray-500 block text-[10px] tracking-wider">RESUELVE LA INECUACIÓN</span>
+                                <span class="text-2xl text-cyber-green font-bold tracking-widest">2x - 5 > 7</span>
+                            </div>
+
+                            <p class="text-[10px] text-cyber-blue font-mono text-center">
+                                <i class="fa-solid fa-keyboard"></i> Consejo: Escribe el resultado usando el símbolo mayor que (>). Escríbelo sin espacios.
+                            </p>
+                        </div>
+                    `;
+                },
+                keyboard_keys: ['x', '>', '<', '6', '2', '5', '7', '-', '+']
+            }
+        };
+
+        let currentChallengeId = 1;
+        let solvedChallenges = {};
+        let finalDecryptedFrags = [];
+        let finalSentenceWordsOrder = [];
+
+        // Matrix Background Digital Rain
+        const canvas = document.getElementById('matrix-canvas');
+        const ctx = canvas.getContext('2d');
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
+
+        const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+-*/()><=";
+        const fontSize = 16;
+        const columns = width / fontSize;
+        const rainDrops = [];
+
+        for (let x = 0; x < columns; x++) {
+            rainDrops[x] = 1;
+        }
+
+        const drawMatrix = () => {
+            ctx.fillStyle = 'rgba(5, 7, 10, 0.05)';
+            ctx.fillRect(0, 0, width, height);
+
+            ctx.fillStyle = '#00ff66';
+            ctx.font = fontSize + 'px monospace';
+
+            for (let i = 0; i < rainDrops.length; i++) {
+                const text = alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+                ctx.fillText(text, i * fontSize, rainDrops[i] * fontSize);
+
+                if (rainDrops[i] * fontSize > height && Math.random() > 0.975) {
+                    rainDrops[i] = 0;
+                }
+                rainDrops[i]++;
+            }
+        };
+
+        let matrixInterval;
+
+        window.addEventListener('resize', () => {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        });
+
+        // Key logging sounds for typing
+        document.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT') {
+                playKeydownSound();
+            }
+        });
+
+        // INIT WORKFLOWS
+        function startMission() {
+            playSuccessSound();
+            
+            // Switch view
+            document.getElementById('screen-intro').classList.add('hidden');
+            document.getElementById('screen-hub').classList.remove('hidden');
+            document.getElementById('progress-container').classList.remove('hidden');
+
+            // Load challenge 1
+            loadChallenge(1);
+
+            // Turn on matrix back to slow speed
+            matrixInterval = setInterval(drawMatrix, 40);
+        }
+
+        function loadChallenge(id) {
+            if (id > 1 && !solvedChallenges[id - 1]) {
+                showTerminalFeedback("ERROR: Se requiere resolver el nodo anterior para desbloquear este puerto.", "error");
+                playErrorSound();
+                return;
+            }
+
+            currentChallengeId = id;
+            const config = challenges[id];
+
+            // Update Map selector styles
+            for (let i = 1; i <= 4; i++) {
+                const btn = document.getElementById(`nav-btn-${i}`);
+                if (i === currentChallengeId) {
+                    btn.className = `w-full flex items-center justify-between p-2 rounded border text-left transition text-[11px] font-mono border-cyber-${config.color_class} bg-cyber-${config.color_class}/10 text-white`;
+                } else if (solvedChallenges[i]) {
+                    btn.className = `w-full flex items-center justify-between p-2 rounded border text-left transition text-[11px] font-mono border-cyber-green bg-cyber-green/5 text-cyber-green`;
+                } else if (i === 1 || solvedChallenges[i-1]) {
+                    btn.className = `w-full flex items-center justify-between p-2 rounded border text-left transition text-[11px] font-mono border-cyber-gray hover:bg-cyber-gray/30 text-white`;
+                } else {
+                    btn.className = `w-full flex items-center justify-between p-2 rounded border text-left transition text-[11px] font-mono border-cyber-gray opacity-50 cursor-not-allowed`;
+                }
+            }
+
+            // Update Workspace Content
+            document.getElementById('challenge-header-title').innerText = `${config.title}`;
+            document.getElementById('challenge-workspace').innerHTML = config.setup();
+            
+            // Set input state
+            const answerInput = document.getElementById('answer-input');
+            answerInput.value = '';
+            answerInput.focus();
+            
+            // Set card theme glow classes
+            const card = document.getElementById('active-challenge-card');
+            card.className = card.className.replace(/glow-\w+/g, `glow-${config.color_class}`);
+            card.className = card.className.replace(/border-cyber-\w+\/40/g, `border-cyber-${config.color_class}/40`);
+
+            // Check if solved
+            const statusBadge = document.getElementById('challenge-status');
+            if (solvedChallenges[id]) {
+                statusBadge.innerText = "SANEADO";
+                statusBadge.className = "text-[10px] text-cyber-green font-bold bg-cyber-green/10 border border-cyber-green/20 px-2 py-0.5 rounded";
+                document.getElementById('terminal-feedback').className = "mt-2 p-2 rounded text-xs font-mono border border-cyber-green/30 bg-cyber-green/10 text-cyber-green block";
+                document.getElementById('terminal-feedback').innerHTML = `<i class="fa-solid fa-circle-check"></i> SEÑAL RECUPERADA. Clave obtenida: <strong class="underline">"${config.fragment}"</strong>`;
+            } else {
+                statusBadge.innerText = "BLOQUEADO";
+                statusBadge.className = "text-[10px] text-cyber-red font-bold bg-cyber-red/10 border border-cyber-red/20 px-2 py-0.5 rounded animate-pulse";
+                document.getElementById('terminal-feedback').classList.add('hidden');
+            }
+
+            // Set virtual Keyboard helper keys
+            const kbd = document.getElementById('math-keyboard');
+            kbd.innerHTML = '<span class="text-[9px] text-cyber-blue w-full">ESCRIBIR RÁPIDO:</span>';
+            config.keyboard_keys.forEach(key => {
+                const btn = document.createElement('button');
+                btn.type = "button";
+                btn.className = "px-2 py-0.5 bg-cyber-gray hover:bg-cyber-blue hover:text-black rounded text-[11px] font-mono text-white transition";
+                btn.innerText = key;
+                btn.onclick = () => {
+                    playKeydownSound();
+                    insertAtCursor(answerInput, key);
+                };
+                kbd.appendChild(btn);
+            });
+            kbd.classList.remove('hidden');
+        }
+
+        function insertAtCursor(myField, myValue) {
+            if (document.selection) {
+                myField.focus();
+                sel = document.selection.createRange();
+                sel.text = myValue;
+            }
+            else if (myField.selectionStart || myField.selectionStart == '0') {
+                var startPos = myField.selectionStart;
+                var endPos = myField.selectionEnd;
+                myField.value = myField.value.substring(0, startPos)
+                    + myValue
+                    + myField.value.substring(endPos, myField.value.length);
+                myField.selectionStart = startPos + myValue.length;
+                myField.selectionEnd = startPos + myValue.length;
+            } else {
+                myField.value += myValue;
+            }
+            myField.focus();
+        }
+
+        function requestHint() {
+            playTone(400, 0.1, 'sine', 0.1);
+            const hintText = challenges[currentChallengeId].hint;
+            document.getElementById('hint-modal-text').innerText = hintText;
+            document.getElementById('hint-modal').classList.remove('hidden');
+        }
+
+        function closeHint() {
+            playTone(300, 0.05, 'sine', 0.1);
+            document.getElementById('hint-modal').classList.add('hidden');
+        }
+
+        function showTerminalFeedback(message, type) {
+            const feed = document.getElementById('terminal-feedback');
+            feed.classList.remove('hidden');
+            if (type === "success") {
+                feed.className = "mt-2 p-2 rounded text-xs font-mono border border-cyber-green/30 bg-cyber-green/10 text-cyber-green block";
+                feed.innerHTML = `<i class="fa-solid fa-circle-check"></i> ${message}`;
+            } else {
+                feed.className = "mt-2 p-2 rounded text-xs font-mono border border-cyber-red/30 bg-cyber-red/10 text-cyber-red block";
+                feed.innerHTML = `<i class="fa-solid fa-bug animate-bounce"></i> ${message}`;
+            }
+        }
+
+        function submitAnswer() {
+            const inputVal = document.getElementById('answer-input').value.trim();
+            const config = challenges[currentChallengeId];
+
+            if (!inputVal) {
+                showTerminalFeedback("SISTEMA: Por favor escribe tu respuesta.", "error");
+                playErrorSound();
+                return;
+            }
+
+            // Normalization for robust math matching
+            const normalizedInput = inputVal.replace(/\s+/g, '').toLowerCase();
+            const isCorrect = config.correct_answers.some(ans => {
+                const normalizedAns = ans.replace(/\s+/g, '').toLowerCase();
+                return normalizedInput === normalizedAns;
+            });
+
+            if (isCorrect) {
+                playSuccessSound();
+                solvedChallenges[currentChallengeId] = true;
+
+                // Update UI status labels
+                document.getElementById(config.status_element_id).innerText = "SANEADO";
+                document.getElementById(config.status_element_id).className = "text-[9px] py-0.5 px-1.5 rounded bg-cyber-green/20 text-cyber-green";
+                
+                // Set sidebar fragment text
+                document.getElementById(`frag-val-${currentChallengeId}`).innerText = `"${config.fragment}"`;
+                document.getElementById(`frag-val-${currentChallengeId}`).className = "text-cyber-green font-bold animate-pulse";
+                document.getElementById(`frag-val-${currentChallengeId}`).parentElement.classList.remove('opacity-65');
+
+                // Update active challenge card status representation
+                const statusBadge = document.getElementById('challenge-status');
+                statusBadge.innerText = "SANEADO";
+                statusBadge.className = "text-[10px] text-cyber-green font-bold bg-cyber-green/10 border border-cyber-green/20 px-2 py-0.5 rounded";
+
+                // Update badge status UI
+                document.getElementById(`badge-${currentChallengeId}`).className = "border border-cyber-green/40 bg-cyber-green/5 p-2 rounded text-center text-[10px] text-cyber-green font-bold glow-green";
+
+                // Success Message
+                let successMsg = "";
+                if (currentChallengeId === 1) successMsg = "¡Chat descongelado! La gente vuelve a comentar.";
+                else if (currentChallengeId === 2) successMsg = "¡Micrófono restaurado! El presentador ya tiene voz normal.";
+                else if (currentChallengeId === 3) successMsg = "¡Pantalla despixelada! Ahora el video se ve claro.";
+                else if (currentChallengeId === 4) successMsg = "¡Escudo de señal activo! Se bloqueó el ataque de Anónimo 3000.";
+
+                showTerminalFeedback(`${successMsg} Clave obtenida: "${config.fragment}"`, "success");
+
+                // Recalculate progress
+                updateProgress();
+
+                // Unlocked Next challenge if exist
+                const nextId = currentChallengeId + 1;
+                const nextBtn = document.getElementById(`nav-btn-${nextId}`);
+                if (nextBtn) {
+                    nextBtn.disabled = false;
+                    nextBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                    document.getElementById(`nav-status-${nextId}`).innerText = "SANEANDO";
+                    document.getElementById(`nav-status-${nextId}`).className = "text-[9px] py-0.5 px-1.5 rounded bg-cyber-yellow/20 text-cyber-yellow";
+                    
+                    // Automatically jump to next after brief timeout
+                    setTimeout(() => {
+                        loadChallenge(nextId);
+                    }, 2200);
+                } else {
+                    // All challenges solved! Move to final phrase constructor after delay
+                    setTimeout(() => {
+                        initFinalPhraseStage();
+                    }, 2200);
+                }
+
+            } else {
+                playErrorSound();
+                showTerminalFeedback("ENTRADA INCORRECTA: Revisa los signos y números. ¡Tú puedes lograrlo!", "error");
+            }
+        }
+
+        function updateProgress() {
+            const count = Object.keys(solvedChallenges).length;
+            const pct = Math.floor((count / 5) * 100); // 4 challenges + 1 final phrase = 100%
+            document.getElementById('progress-percentage').innerText = `${pct}%`;
+            document.getElementById('progress-bar-fill').style.width = `${pct}%`;
+        }
+
+        /* FINAL CONSTRUCT STAGE LOGIC */
+        function initFinalPhraseStage() {
+            playSuccessSound();
+            document.getElementById('screen-hub').classList.add('hidden');
+            document.getElementById('screen-final-encryption').classList.remove('hidden');
+            
+            // Re-render fragments pool for drag/click selection
+            resetPhraseBuilder();
+        }
+
+        function resetPhraseBuilder() {
+            playTone(300, 0.1, 'sine', 0.1);
+            finalSentenceWordsOrder = [];
+            
+            // Source fragment strings (randomly ordered initially)
+            const poolWords = [
+                { id: "f2", text: "El Álgebra" },
+                { id: "f1", text: "los momentos." },
+                { id: "f3", text: "está presente" },
+                { id: "f4", text: "en todos" }
+            ];
+
+            const poolContainer = document.getElementById('words-pool');
+            poolContainer.innerHTML = '';
+            
+            const targetContainer = document.getElementById('words-target');
+            targetContainer.innerHTML = '';
+
+            document.getElementById('live-phrase-output').innerHTML = '<i>Presiona las palabras de arriba...</i>';
+            document.getElementById('live-phrase-output').className = 'text-sm font-cyber text-cyber-yellow mt-1 h-6 tracking-wider';
+
+            poolWords.forEach(word => {
+                const btn = document.createElement('button');
+                btn.id = `word-node-${word.id}`;
+                btn.className = "px-3 py-1.5 bg-cyber-purple/20 hover:bg-cyber-purple hover:text-black border border-cyber-purple text-white text-xs font-mono rounded transition-all duration-200 glow-purple";
+                btn.innerText = word.text;
+                btn.onclick = () => moveWordToTarget(word);
+                poolContainer.appendChild(btn);
+            });
+        }
+
+        function moveWordToTarget(word) {
+            playTone(550, 0.05, 'sine', 0.1);
+            
+            // Remove from pool view
+            const node = document.getElementById(`word-node-${word.id}`);
+            if (node) node.remove();
+
+            // Push to target order
+            finalSentenceWordsOrder.push(word);
+            
+            // Re-render target container
+            renderTargetWords();
+        }
+
+        function removeWordFromTarget(word) {
+            playTone(450, 0.05, 'sine', 0.1);
+            
+            // Remove from list
+            finalSentenceWordsOrder = finalSentenceWordsOrder.filter(item => item.id !== word.id);
+            
+            // Return back to pool visually
+            const poolContainer = document.getElementById('words-pool');
+            const btn = document.createElement('button');
+            btn.id = `word-node-${word.id}`;
+            btn.className = "px-3 py-1.5 bg-cyber-purple/20 hover:bg-cyber-purple hover:text-black border border-cyber-purple text-white text-xs font-mono rounded transition-all duration-200 glow-purple";
+            btn.innerText = word.text;
+            btn.onclick = () => moveWordToTarget(word);
+            poolContainer.appendChild(btn);
+
+            // Re-render target
+            renderTargetWords();
+        }
+
+        function renderTargetWords() {
+            const targetContainer = document.getElementById('words-target');
+            targetContainer.innerHTML = '';
+
+            if (finalSentenceWordsOrder.length === 0) {
+                document.getElementById('live-phrase-output').innerHTML = '<i>Presiona las palabras de arriba...</i>';
+                document.getElementById('live-phrase-output').className = 'text-sm font-cyber text-cyber-yellow mt-1 h-6 tracking-wider';
+                return;
+            }
+
+            finalSentenceWordsOrder.forEach(word => {
+                const btn = document.createElement('button');
+                btn.className = "px-3 py-1.5 bg-cyber-green/20 hover:bg-cyber-red/20 border border-cyber-green hover:border-cyber-red text-cyber-green hover:text-cyber-red text-xs font-mono rounded transition-all duration-200 glow-green";
+                btn.innerHTML = `${word.text} <span class="text-[8px] text-gray-500 block">clic para quitar</span>`;
+                btn.onclick = () => removeWordFromTarget(word);
+                targetContainer.appendChild(btn);
+            });
+
+            // Update live output text
+            const livePhrase = finalSentenceWordsOrder.map(w => w.text).join(' ');
+            document.getElementById('live-phrase-output').innerText = livePhrase;
+            document.getElementById('live-phrase-output').className = 'text-sm font-cyber text-cyber-green mt-1 h-6 tracking-wider font-bold animate-pulse';
+
+            // Auto-populate input field
+            const finalInput = document.getElementById('final-phrase-input');
+            finalInput.value = livePhrase;
+        }
+
+        function submitFinalPhrase() {
+            const finalInputVal = document.getElementById('final-phrase-input').value.trim();
+            const feedbackElement = document.getElementById('final-terminal-feedback');
+
+            if (!finalInputVal) {
+                feedbackElement.className = "mt-2 p-2 rounded text-xs font-mono border border-cyber-red/30 bg-cyber-red/10 text-cyber-red block";
+                feedbackElement.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> SISTEMA: Debes ordenar y escribir la contraseña completa primero.`;
+                playErrorSound();
+                return;
+            }
+
+            // Target Phrase
+            const targetPhrase = "El Álgebra está presente en todos los momentos.";
+            
+            // Normalize for loose matching (ignoring punctuation & case, keeping accents flexible)
+            const normalize = (str) => {
+                return str
+                    .toLowerCase()
+                    .normalize("NFD")
+                    .replace(/[\u0300-\u036f]/g, "") // remove accents
+                    .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g,"") // remove punctuation
+                    .replace(/\s+/g, ' ')
+                    .trim();
+            };
+
+            if (normalize(finalInputVal) === normalize(targetPhrase)) {
+                // VICTORY!
+                playVictoryTheme();
+                
+                // Update Progress percentage
+                document.getElementById('progress-percentage').innerText = "100%";
+                document.getElementById('progress-bar-fill').style.width = "100%";
+
+                // Transition views
+                document.getElementById('screen-final-encryption').classList.add('hidden');
+                document.getElementById('screen-victory').classList.remove('hidden');
+
+                // Animate canvas into matrix hyper-speed
+                clearInterval(matrixInterval);
+                matrixInterval = setInterval(drawMatrix, 15);
+
+            } else {
+                feedbackElement.className = "mt-2 p-2 rounded text-xs font-mono border border-cyber-red/30 bg-cyber-red/10 text-cyber-red block";
+                feedbackElement.innerHTML = `<i class="fa-solid fa-bug"></i> LLAVE RECHAZADA. Revisa la secuencia de mayúsculas, minúsculas o el orden: <strong>"El Álgebra está presente en todos los momentos."</strong>`;
+                playErrorSound();
+            }
+        }
+
+        function restartGame() {
+            playTone(300, 0.1, 'sine', 0.1);
+            
+            // Reset state variables
+            solvedChallenges = {};
+            currentChallengeId = 1;
+            finalSentenceWordsOrder = [];
+            
+            // Reset navigation layouts
+            for (let i = 1; i <= 4; i++) {
+                const btn = document.getElementById(`nav-btn-${i}`);
+                const status = document.getElementById(`nav-status-${i}`);
+                const badge = document.getElementById(`badge-${i}`);
+                const fragText = document.getElementById(`frag-val-${i}`);
+
+                badge.className = "border border-cyber-gray bg-cyber-black/80 p-2 rounded text-center text-[10px] transition duration-300 opacity-40";
+                fragText.innerText = "Bloqueado...";
+                fragText.className = "text-cyber-red";
+                fragText.parentElement.classList.add('opacity-65');
+
+                if (i === 1) {
+                    btn.disabled = false;
+                    btn.className = "w-full flex items-center justify-between p-2 rounded border text-left transition text-[11px] font-mono border-cyber-gray hover:bg-cyber-gray/30 text-white";
+                    status.innerText = "MUTADO";
+                    status.className = "text-[9px] py-0.5 px-1.5 rounded bg-cyber-red/20 text-cyber-red";
+                } else {
+                    btn.disabled = true;
+                    btn.className = "w-full flex items-center justify-between p-2 rounded border text-left transition text-[11px] font-mono border-cyber-gray opacity-50 cursor-not-allowed";
+                    status.innerText = "BLOQUEADO";
+                    status.className = "text-[9px] py-0.5 px-1.5 rounded bg-cyber-gray text-gray-500";
+                }
+            }
+
+            // Reset text boxes
+            document.getElementById('final-phrase-input').value = '';
+            document.getElementById('final-terminal-feedback').classList.add('hidden');
+            document.getElementById('progress-percentage').innerText = "0%";
+            document.getElementById('progress-bar-fill').style.width = "0%";
+
+            // Transition screens
+            document.getElementById('screen-victory').classList.add('hidden');
+            document.getElementById('screen-intro').classList.remove('hidden');
+            document.getElementById('progress-container').classList.add('hidden');
+
+            // Reset Matrix canvas speed
+            clearInterval(matrixInterval);
+            matrixInterval = setInterval(drawMatrix, 40);
+        }
+
+        // Initialize Canvas on load
+        window.onload = function () {
+            matrixInterval = setInterval(drawMatrix, 50);
+        }
+    </script>
+</body>
+</html>
